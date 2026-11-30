@@ -117,7 +117,7 @@ async function sendCandidateAssessmentLink({ to, candidateName, assessment, link
     socketTimeout: 10000,
   });
   try {
-    await transporter.sendMail({ from: env.smtp.from, to, subject, text, html });
+    await transporter.sendMail({ from:  `"SDG Assessment" <${env.smtp.from}>`, to, subject, text, html });
     return { status: MAIL_STATUS.SENT, message: null };
   } catch (error) {
     // Log only non-sensitive diagnostics (never the link/token or credentials).
