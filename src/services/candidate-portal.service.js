@@ -24,6 +24,20 @@ function smtpConfigurationComplete() {
     !!user && !!password && !!from;
 }
 
+function formatContactCodeExpiry(expiresAt) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).formatToParts(new Date(expiresAt));
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.day}-${values.month}-${values.year} ${values.hour}:${values.minute} ${values.dayPeriod.toUpperCase()}`;
+}
+
 function hashDevice(req) {
   const id = req.get('X-Candidate-Device');
   if (!id || !/^[a-zA-Z0-9_-]{20,128}$/.test(id)) {
@@ -353,6 +367,7 @@ async function getInvitation(token, req) {
 }
 
 async function deliverCode(method, contact, code, expiresAt) {
+  const formattedExpiry = formatContactCodeExpiry(expiresAt);
   if (env.contactCodeDeliveryUrl) {
     let deliveryUrl;
     try {
@@ -401,10 +416,36 @@ async function deliverCode(method, contact, code, expiresAt) {
     });
     try {
       await transporter.sendMail({
-        from: env.smtp.from,
+        from: `"SDG Assessment" <${env.smtp.from}>`,
         to: contact,
-        subject: 'Your candidate assessment verification code',
-        text: `Your candidate assessment verification code is ${code}. It expires at ${expiresAt}. If you did not request this code, you can ignore this email.`,
+        subject: 'Your assessment verification code',
+        text: [
+          'Hello,',
+          '',
+          'Use the verification code below to confirm your email address and continue with your candidate assessment:',
+          '',
+          `  ${code}`,
+          '',
+          `This code expires on ${formattedExpiry} IST.`,
+          '',
+          'For your security, do not share this code with anyone. If you did not request it, you can safely ignore this email.',
+          '',
+          'Regards,',
+          'SDG Assessment Team',
+        ].join('\n'),
+        html: [
+          '<div style="margin:0;padding:32px 16px;background-color:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#1f2937">',
+          '<div style="max-width:520px;margin:0 auto;padding:32px;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:12px">',
+          '<p style="margin:0 0 8px;color:#6b7280;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase">SDG Assessment</p>',
+          '<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3">Verify your email address</h1>',
+          '<p style="margin:0 0 20px;font-size:15px;line-height:1.6">Use this verification code to confirm your email address and continue with your candidate assessment:</p>',
+          `<div style="margin:0 0 20px;padding:18px;background-color:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;text-align:center;color:#111827;font-size:30px;font-weight:700;letter-spacing:8px">${code}</div>`,
+          `<p style="margin:0 0 20px;font-size:14px;line-height:1.6"><strong>Expires:</strong> ${formattedExpiry} IST</p>`,
+          '<div style="margin:0 0 24px;padding:12px 14px;background-color:#fff7ed;border-left:3px solid #f59e0b;color:#7c2d12;font-size:13px;line-height:1.5">For your security, do not share this code with anyone. If you did not request it, you can safely ignore this email.</div>',
+          '<p style="margin:0;font-size:14px;line-height:1.6">Regards,<br><strong>SDG Assessment Team</strong></p>',
+          '</div>',
+          '</div>',
+        ].join(''),
       });
     } catch (error) {
       console.error('[contact-code SMTP delivery failed]', {
