@@ -12,6 +12,14 @@ const boolish = z.preprocess((v) => {
 }, z.boolean());
 
 const posInt = (max = 1000000) => z.coerce.number().int().min(0).max(max);
+const candidateDate = (endOfDay = false) => z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must use YYYY-MM-DD format')
+  .refine((value) => {
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  }, 'Date must be a valid calendar date')
+  .transform((value) => new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}Z`));
 
 // --- param shapes ---
 const assessmentParam = {
@@ -70,10 +78,20 @@ const listAllCandidatesSchema = {
     status: z.enum(STATUSES).optional(),
     source: z.enum(SOURCES).optional(),
     assessmentId: z.coerce.number().int().positive().optional(),
+    from: candidateDate().optional(),
+    to: candidateDate(true).optional(),
     page: z.coerce.number().int().positive().default(1),
     pageSize: z.coerce.number().int().positive().max(100).default(20),
     sortBy: z.enum(['createdAt', 'updatedAt', 'name', 'email', 'status']).default('createdAt'),
     sortOrder: z.enum(['asc', 'desc']).default('desc'),
+  }).superRefine((query, context) => {
+    if (query.from && query.to && query.from > query.to) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['to'],
+        message: 'The to date must be on or after the from date',
+      });
+    }
   }),
 };
 

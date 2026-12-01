@@ -266,10 +266,18 @@ rubrics, and HR decisions are not exposed.
 | GET | `/assessments/:id/candidates/:candidateId/evaluation` | Authenticated HR review of submitted answers, task recordings, and current evaluation |
 | PUT | `/assessments/:id/candidates/:candidateId/evaluation` | Save HR marks and feedback; finalize the score when all required review is complete |
 
-The global `GET /candidates` response includes an `attempt` object on each list
-item, or `null` if the candidate has not started an attempt. The summary
+The global `GET /candidates` response includes the assessment's `eligibilityThreshold`
+in each item's `assessment` object. It also includes an `attempt` object, or
+`null` if the candidate has not started an attempt. The attempt summary
 includes `id`, `state`, `startedAt`, `deadlineAt`, `submittedAt`,
 `submissionReason`, `score`, `evaluationStatus`, and `evaluatedAt`.
+
+The global candidate list supports combined `status`, `from`, and `to` filters
+alongside its existing search, source, assessment, sorting, and pagination
+parameters. `from` and `to` use `YYYY-MM-DD` dates and filter by the candidate
+assignment's creation date (`createdAt`); both endpoints are inclusive. For
+example, `GET /api/candidates?status=COMPLETED&from=2026-11-01&to=2026-11-30`
+returns completed candidates added during November 2026.
 
 Candidate attempt data is persisted in the `candidate_attempts`,
 `candidate_answers`, `candidate_question_progress`, `candidate_incidents`,

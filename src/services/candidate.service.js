@@ -159,12 +159,18 @@ async function assignCandidate(id, data, adminId) {
 /// Global candidate list across all assessments (the whole candidates table),
 /// with search (name/email), status/source/assessment filters, sorting + paging.
 async function listAllCandidates(filters = {}) {
-  const { search, status, source, assessmentId, page, pageSize, sortBy, sortOrder } = filters;
+  const { search, status, source, assessmentId, from, to, page, pageSize, sortBy, sortOrder } = filters;
 
   const where = {};
   if (status) where.status = status;
   if (source) where.questionSource = source;
   if (assessmentId) where.assessmentId = assessmentId;
+  if (from || to) {
+    where.createdAt = {
+      ...(from ? { gte: from } : {}),
+      ...(to ? { lte: to } : {}),
+    };
+  }
   if (search) where.OR = [{ name: { contains: search } }, { email: { contains: search } }];
 
   const [rows, total] = await prisma.$transaction([
@@ -172,7 +178,15 @@ async function listAllCandidates(filters = {}) {
       where,
       include: {
         _count: { select: { questions: true } },
-        assessment: { select: { id: true, name: true, role: true, status: true } },
+        assessment: {
+          select: {
+            id: true,
+            name: true,
+            role: true,
+            status: true,
+            eligibilityThreshold: true,
+          },
+        },
         attempt: {
           select: {
             id: true,
