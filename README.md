@@ -265,6 +265,7 @@ rubrics, and HR decisions are not exposed.
 | GET | `/candidates` | Authenticated, paginated global candidate list with attempt summary |
 | GET | `/assessments/:id/candidates/:candidateId/evaluation` | Authenticated HR review of submitted answers, task recordings, and current evaluation |
 | PUT | `/assessments/:id/candidates/:candidateId/evaluation` | Save HR marks and feedback; finalize the score when all required review is complete |
+| POST | `/assessments/:id/candidates/:candidateId/evaluation/ai-overall-feedback` | Generate an unsaved AI draft of overall feedback from submitted answers |
 
 The global `GET /candidates` response includes the assessment's `eligibilityThreshold`
 in each item's `assessment` object. It also includes an `attempt` object, or
@@ -347,6 +348,23 @@ backend calculates the percentage from the automatic MCQ marks and HR marks,
 and saves `evaluatedAt`, `evaluatedById`, and overall feedback. Skipped or
 unrecorded optional tasks contribute zero marks, while their configured maximum
 marks remain part of the score denominator.
+
+To generate a draft overall feedback paragraph from the candidate's submitted
+answers, call:
+
+```http
+POST /api/assessments/:id/candidates/:candidateId/evaluation/ai-overall-feedback
+Authorization: Bearer <HR JWT>
+```
+
+No request body is required. The endpoint requires a submitted, non-cancelled
+attempt and returns `{ "data": { "candidateId", "feedback", "source", "saved": false } }`.
+It does not update marks or evaluation records. HR should review/edit the draft
+and send the approved text as `overallFeedback` to the existing evaluation PUT
+endpoint. Audio recordings are not transcribed or analyzed by this operation;
+the generated text is based on question answers and available marks only.
+Configure `DEEPSEEK_API_KEY` for live generation. In non-production,
+`AI_MOCK=true` (or no key) returns a clearly labeled sample instead.
 
 The current candidate schema supports one attempt per assignment and an overall
 attempt timer plus per-question estimates. It does not yet support section-level

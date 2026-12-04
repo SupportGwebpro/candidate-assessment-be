@@ -308,9 +308,77 @@ async function suggestAiQuestionEvaluation(assessmentId, candidateId, questionId
   return { candidateId: result.candidateId, source: result.source, ...suggestion };
 }
 
+/// Draft an overall feedback paragraph from submitted answers without changing
+/// saved marks, feedback, or evaluation state.
+async function suggestAiOverallFeedback(assessmentId, candidateId) {
+  const candidate = await findEvaluationCandidate(prisma, assessmentId, candidateId);
+  assertSubmitted(candidate);
+
+  const answers = new Map(candidate.attempt.answers.map((answer) => [answer.candidateQuestionId, answer.answer]));
+  const questions = [];
+  let evidenceSize = 0;
+  for (const question of candidate.questions) {
+    const answer = answers.get(question.id) ?? '';
+    const options = Array.isArray(question.options) ? question.options : [];
+    const correctAnswer = question.correctOption == null ? null : options[question.correctOption];
+    const isCorrect = question.type === 'MCQ' && correctAnswer != null
+      ? answer === String(correctAnswer)
+      : null;
+    const questionEvidence = {
+      section: question.sectionName,
+      type: question.type,
+      prompt: question.prompt.slice(0, 1200),
+      answer: answer.slice(0, 2500),
+      maxMarks: question.marks ?? 1,
+      awardedMarks: question.type === 'MCQ'
+        ? (isCorrect ? (question.marks ?? 1) : 0)
+        : question.awardedMarks,
+      isCorrect,
+      existingHrFeedback: question.evaluationFeedback,
+    };
+    evidenceSize += Buffer.byteLength(JSON.stringify(questionEvidence), 'utf8');
+    if (evidenceSize > 30000) {
+      throw new HttpError(
+        413,
+        'The submitted answer content is too large to generate overall AI feedback.',
+        'AI_INPUT_TOO_LARGE'
+      );
+    }
+    questions.push(questionEvidence);
+  }
+
+  const tasks = ['reading', 'speaking'].flatMap((kind) => {
+    const snapshot = snapshotFor(candidate, kind);
+    if (!snapshot) return [];
+    const recording = candidate.attempt.recordings.find((item) => item.kind === kind.toUpperCase());
+    return [{
+      kind,
+      status: kind === 'reading' ? candidate.attempt.readingStatus : candidate.attempt.speakingStatus,
+      awardedMarks: recording?.awardedMarks ?? null,
+      existingHrFeedback: recording?.evaluationFeedback ?? null,
+      transcriptAvailable: false,
+    }];
+  });
+
+  const result = await ai.generateOverallEvaluationFeedback({
+    roleTitle: candidate.assessment.role,
+    assessmentName: candidate.assessment.name,
+    score: candidate.attempt.score,
+    questions,
+    tasks,
+  });
+  return {
+    candidateId: candidate.id,
+    feedback: result.feedback,
+    source: result.source,
+    saved: false,
+  };
+}
+
 module.exports = {
   getEvaluation,
   saveEvaluation,
   suggestAiEvaluation,
   suggestAiQuestionEvaluation,
+  suggestAiOverallFeedback,
 };

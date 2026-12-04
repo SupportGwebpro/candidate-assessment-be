@@ -30,9 +30,15 @@ const suggestAiQuestionEvaluation = asyncHandler(async (req, res) => {
   res.json({ data: result });
 });
 
+const suggestAiOverallFeedback = asyncHandler(async (req, res) => {
+  const result = await service.suggestAiOverallFeedback(req.params.id, req.params.candidateId);
+  res.json({ data: result });
+});
+
 module.exports = {
   getEvaluation,
   saveEvaluation,
   suggestAiEvaluation,
   suggestAiQuestionEvaluation,
+  suggestAiOverallFeedback,
 };

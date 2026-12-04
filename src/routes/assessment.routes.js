@@ -82,6 +82,11 @@ router.put(
   validate({ ...evaluationValidator.evaluationParam, ...evaluationValidator.evaluationBody }),
   evaluation.saveEvaluation
 );
+router.post(
+  '/:id/candidates/:candidateId/evaluation/ai-overall-feedback',
+  validate(evaluationValidator.evaluationParam),
+  evaluation.suggestAiOverallFeedback
+);
 
 // AI-suggested marks + feedback for written answers (suggest only; nothing is saved)
 router.post(
