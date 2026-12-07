@@ -157,7 +157,8 @@ async function assignCandidate(id, data, adminId) {
 // --- read ------------------------------------------------------------------
 
 /// Global candidate list across all assessments (the whole candidates table),
-/// with search (name/email), status/source/assessment filters, sorting + paging.
+/// with search (candidate name/email or assigned assessment role),
+/// status/source/assessment filters, sorting + paging.
 async function listAllCandidates(filters = {}) {
   const { search, status, source, assessmentId, from, to, page, pageSize, sortBy, sortOrder } = filters;
 
@@ -171,7 +172,13 @@ async function listAllCandidates(filters = {}) {
       ...(to ? { lte: to } : {}),
     };
   }
-  if (search) where.OR = [{ name: { contains: search } }, { email: { contains: search } }];
+  if (search) {
+    where.OR = [
+      { name: { contains: search } },
+      { email: { contains: search } },
+      { assessment: { is: { role: { contains: search } } } },
+    ];
+  }
 
   const [rows, total] = await prisma.$transaction([
     prisma.candidate.findMany({
