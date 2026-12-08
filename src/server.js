@@ -1,10 +1,12 @@
 const app = require('./app');
 const env = require('./config/env');
 const prisma = require('./lib/prisma');
+const { startReminderJob } = require('./jobs/reminder.job');
 
 const server = app.listen(env.port, () => {
   console.log(`API listening on http://localhost:${env.port} (${env.nodeEnv})`);
 });
+startReminderJob();
 
 async function shutdown(signal) {
   console.log(`\n${signal} received, shutting down...`);

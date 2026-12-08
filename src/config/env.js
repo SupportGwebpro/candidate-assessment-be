@@ -61,6 +61,16 @@ const env = {
     password: process.env.SMTP_PASSWORD || '',
     from: process.env.SMTP_FROM || process.env.SMTP_USER || '',
   },
+   // Automatic reminder mails (node-cron). Opt-in: set REMINDER_CRON_ENABLED=true on
+  // exactly ONE instance (each instance would otherwise run its own scheduler).
+  reminder: {
+    enabled: process.env.REMINDER_CRON_ENABLED === 'true',
+    cron: process.env.REMINDER_CRON || '0 * * * *', // every hour
+    timezone: process.env.REMINDER_CRON_TIMEZONE || 'UTC',
+    hoursBeforeClose: parseInt(process.env.REMINDER_HOURS_BEFORE_CLOSE || '48', 10),
+    minGapHours: parseInt(process.env.REMINDER_MIN_GAP_HOURS || '24', 10),
+    maxCount: parseInt(process.env.REMINDER_MAX_COUNT || '2', 10),
+  },
   candidateMediaDirectory: path.resolve(
     process.env.CANDIDATE_MEDIA_DIR || path.join(__dirname, '../../../private-media/candidates')
   ),

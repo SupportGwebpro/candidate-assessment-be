@@ -45,6 +45,8 @@ model Candidate {
   // Access link (generated only after both approvals)
   accessToken          String?   @unique @map("access_token")
   linkGeneratedAt      DateTime? @map("link_generated_at")
+  lastReminderAt       DateTime? @map("last_reminder_at")
+  reminderCount        Int       @default(0) @map("reminder_count")
   readingTaskSnapshot  Json?     @map("reading_task_snapshot")
   speakingTaskSnapshot Json?     @map("speaking_task_snapshot")
 

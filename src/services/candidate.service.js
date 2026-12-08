@@ -488,6 +488,48 @@ async function sendReminder(id, candidateId) {
   };
 }
 
+/// Automatic reminders (called by the cron job). Reminds candidates who have a
+/// link but have not started, when their assessment closes within
+/// `hoursBeforeClose`, at most `maxCount` times and `minGapHours` apart.
+async function sendDueReminders() {
+  const { hoursBeforeClose, minGapHours, maxCount } = env.reminder;
+  const now = new Date();
+  const hours = (h) => h * 60 * 60 * 1000;
+
+  const due = await prisma.candidate.findMany({
+    where: {
+      accessToken: { not: null },
+      status: 'INVITED',
+      reminderCount: { lt: maxCount },
+      OR: [
+        { lastReminderAt: null },
+        { lastReminderAt: { lte: new Date(now.getTime() - hours(minGapHours)) } },
+      ],
+      assessment: {
+        is: {
+          status: { not: 'ARCHIVED' },
+          closesAt: { gt: now, lte: new Date(now.getTime() + hours(hoursBeforeClose)) },
+        },
+      },
+    },
+    select: { id: true, assessmentId: true },
+  });
+
+  let sent = 0;
+  for (const c of due) {
+    try {
+      const result = await sendReminder(c.assessmentId, c.id);
+      if (result.emailSent) sent += 1;
+    } catch (error) {
+      // 409 = no longer eligible (e.g. completed meanwhile); anything else is logged.
+      if (error.status !== 409) {
+        console.error('[auto reminder failed]', { candidateId: c.id, error: error.name });
+      }
+    }
+  }
+  return { due: due.length, sent };
+}
+
 // --- delete assigned candidate ---------------------------------------------
 
 /// Permanently delete a candidate assignment (irreversible). The database
@@ -553,5 +595,6 @@ module.exports = {
   setTimerApproval,
   generateLink,
   sendReminder,
+  sendDueReminders,
   removeCandidate,
 };
