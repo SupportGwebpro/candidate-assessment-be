@@ -58,6 +58,11 @@ const generateLink = asyncHandler(async (req, res) => {
   res.json({ data: result });
 });
 
+const sendReminder = asyncHandler(async (req, res) => {
+  const result = await service.sendReminder(Number(req.params.id), Number(req.params.candidateId));
+  res.json({ data: result });
+});
+
 const streamAttemptRecording = asyncHandler(async (req, res) => {
   const recording = await portalService.getCandidateRecording(
     Number(req.params.candidateId), req.params.kind
@@ -85,6 +90,7 @@ module.exports = {
   approveQuestions,
   setTimerApproval,
   generateLink,
+  sendReminder,
   streamAttemptRecording,
   remove,
 };

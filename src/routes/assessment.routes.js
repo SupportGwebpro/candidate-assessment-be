@@ -113,6 +113,9 @@ router.patch('/:id/candidates/:candidateId/timer-approval', validate(candv.timer
 // Generate the access link (requires questions + timer approvals)
 router.post('/:id/candidates/:candidateId/link', validate(candv.candidateParam), cand.generateLink);
 
+// Send a reminder mail (re-sends the existing link; no new link is generated)
+router.post('/:id/candidates/:candidateId/reminder', validate(candv.candidateParam), cand.sendReminder);
+
 // Permanently delete an assigned candidate (irreversible). Candidates who have
 // started an attempt need ?force=true.
 router.delete('/:id/candidates/:candidateId', validate(candv.removeCandidateSchema), cand.remove);

@@ -435,6 +435,59 @@ async function generateLink(id, candidateId, adminId) {
   };
 }
 
+// --- reminder mail ---------------------------------------------------------
+
+/// Re-send the candidate's existing assessment link as a reminder. Does not
+/// generate a new link or change any candidate data. Only candidates who have a
+/// link and have not finished (or been cancelled) can be reminded, and not once
+/// the assessment window has closed.
+async function sendReminder(id, candidateId) {
+  const a = await findAssessment(id);
+  ensureAssignable(a);
+  const candidate = await prisma.candidate.findFirst({
+    where: { id: candidateId, assessmentId: id },
+    include: { attempt: { select: { state: true } } },
+  });
+  if (!candidate) throw notFound('Candidate not found for this assessment');
+
+  if (!candidate.accessToken) {
+    throw conflict('Generate the assessment link before sending a reminder');
+  }
+  if (candidate.status === 'COMPLETED' || candidate.status === 'CANCELLED' ||
+      candidate.attempt?.state === 'SUBMITTED' || candidate.attempt?.state === 'CANCELLED') {
+    throw conflict('This candidate has already completed or been removed from the assessment, so no reminder is needed');
+  }
+  if (a.closesAt && new Date(a.closesAt) < new Date()) {
+    throw conflict('This assessment has closed, so a reminder cannot be sent');
+  }
+
+  const link = buildLink(candidate.accessToken);
+  const link_for_email = "https://assess-candidate.netlify.app" + link;
+
+  let email;
+  try {
+    email = await sendCandidateAssessmentLink({
+      to: candidate.email,
+      candidateName: candidate.name,
+      assessment: a,
+      link: link_for_email,
+      durationSeconds:
+        candidate.timerApprovedSeconds ?? (a.durationMinutes ? a.durationMinutes * 60 : null),
+      reminder: true,
+    });
+  } catch (error) {
+    console.error('[candidate reminder email error]', error.name);
+    email = { status: 'FAILED', message: 'The reminder email could not be sent.' };
+  }
+
+  return {
+    candidateId: candidate.id,
+    emailSent: email.status === 'SENT',
+    emailStatus: email.status,
+    emailMessage: email.message,
+  };
+}
+
 // --- delete assigned candidate ---------------------------------------------
 
 /// Permanently delete a candidate assignment (irreversible). The database
@@ -499,5 +552,6 @@ module.exports = {
   approveCandidateQuestions,
   setTimerApproval,
   generateLink,
+  sendReminder,
   removeCandidate,
 };

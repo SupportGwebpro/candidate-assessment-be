@@ -40,7 +40,7 @@ function formatDuration(seconds) {
   return `${minutes} minute${minutes === 1 ? '' : 's'}`;
 }
 
-function buildMessage({ candidateName, assessment, link, durationSeconds }) {
+function buildMessage({ candidateName, assessment, link, durationSeconds, reminder = false }) {
   const name = oneLine(candidateName) || 'Candidate';
   const title = oneLine(assessment.name) || oneLine(assessment.role) || 'Assessment';
   const role = oneLine(assessment.role);
@@ -54,12 +54,14 @@ function buildMessage({ candidateName, assessment, link, durationSeconds }) {
   if (opens) details.push(['Opens', opens]);
   if (closes) details.push(['Closes', closes]);
 
-  const subject = `Your assessment invitation: ${title}`.slice(0, 150);
+  const subject = (reminder ? `Reminder: your assessment is pending: ${title}` : `Your assessment invitation: ${title}`).slice(0, 150);
 
   const text = [
     `Hello ${name},`,
     '',
-    `You have been invited to take the assessment "${title}".`,
+    reminder
+      ? `This is a reminder that you have been invited to take the assessment "${title}" and have not completed it yet.`
+      : `You have been invited to take the assessment "${title}".`,
     '',
     ...details.map(([label, value]) => `${label}: ${value}`),
     ...(details.length ? [''] : []),
@@ -78,7 +80,9 @@ function buildMessage({ candidateName, assessment, link, durationSeconds }) {
   const html = [
     '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222;line-height:1.5">',
     `<p>Hello ${escapeHtml(name)},</p>`,
-    `<p>You have been invited to take the assessment <strong>${escapeHtml(title)}</strong>.</p>`,
+    reminder
+      ? `<p>This is a reminder that you have been invited to take the assessment <strong>${escapeHtml(title)}</strong> and have not completed it yet.</p>`
+      : `<p>You have been invited to take the assessment <strong>${escapeHtml(title)}</strong>.</p>`,
     detailRows ? `<ul>${detailRows}</ul>` : '',
     `<p><a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 18px;background:#2563eb;color:#fff;text-decoration:none;border-radius:6px">Start assessment</a></p>`,
     `<p>If the button does not work, copy this link into your browser:<br>${escapeHtml(link)}</p>`,
@@ -91,7 +95,7 @@ function buildMessage({ candidateName, assessment, link, durationSeconds }) {
 
 /// Email the candidate their personal assessment link.
 /// Resolves to { status, message } — never rejects for expected failures.
-async function sendCandidateAssessmentLink({ to, candidateName, assessment, link, durationSeconds }) {
+async function sendCandidateAssessmentLink({ to, candidateName, assessment, link, durationSeconds, reminder = false }) {
   if (!smtpConfigurationComplete()) {
     return {
       status: MAIL_STATUS.NOT_CONFIGURED,
@@ -105,7 +109,7 @@ async function sendCandidateAssessmentLink({ to, candidateName, assessment, link
     };
   }
 
-  const { subject, text, html } = buildMessage({ candidateName, assessment, link, durationSeconds });
+  const { subject, text, html } = buildMessage({ candidateName, assessment, link, durationSeconds, reminder });
 
   const transporter = nodemailer.createTransport({
     host: env.smtp.host,
