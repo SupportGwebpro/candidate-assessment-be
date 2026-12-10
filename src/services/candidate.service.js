@@ -519,7 +519,16 @@ async function sendDueReminders() {
   for (const c of due) {
     try {
       const result = await sendReminder(c.assessmentId, c.id);
-      if (result.emailSent) sent += 1;
+      if (result.emailSent) {
+        await prisma.candidate.update({
+          where: { id: c.id },
+          data: {
+            lastReminderAt: new Date(),
+            reminderCount: { increment: 1 },
+          },
+        });
+        sent += 1;
+      }
     } catch (error) {
       // 409 = no longer eligible (e.g. completed meanwhile); anything else is logged.
       if (error.status !== 409) {
