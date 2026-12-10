@@ -104,6 +104,8 @@ function serializeEvaluation(candidate) {
       submissionReason: attempt.submissionReason,
       score: attempt.score,
       evaluationStatus: attempt.evaluationStatus,
+      candidateFeedback: attempt.candidateFeedback,
+      candidateFeedbackDate: attempt.candidateFeedbackDate,
       evaluationFeedback: attempt.evaluationFeedback,
       evaluatedAt: attempt.evaluatedAt,
       evaluatedById: attempt.evaluatedById,

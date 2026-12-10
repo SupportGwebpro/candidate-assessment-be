@@ -28,6 +28,7 @@ router.post('/invitations/:token/session', validate(v.candidateSessionSchema), c
 router.post('/invitations/:token/submit', validate(v.submitCandidateAttemptSchema), controller.submitAttempt);
 router.get('/invitations/:token/receipt', validate(v.tokenParam), controller.getReceipt);
 router.post('/invitations/:token/draft', validate(v.candidateDraftSchema), controller.saveDraft);
+router.put('/invitations/:token/feedback', validate(v.saveCandidateFeedbackSchema), controller.saveCandidateFeedback);
 router.post('/invitations/:token/incidents', validate(v.candidateIncidentSchema), controller.logIncident);
 router.post('/invitations/:token/face-presence', validate(v.candidateFacePresenceSchema), controller.updateFacePresence);
 router.get('/invitations/:token/final-tasks', validate(v.tokenParam), controller.getFinalTasks);

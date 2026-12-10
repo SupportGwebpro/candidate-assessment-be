@@ -261,9 +261,10 @@ rubrics, and HR decisions are not exposed.
 | POST | `/candidate/invitations/:token/violations` | Record a tab switch; the first event cancels the attempt |
 | POST | `/candidate/invitations/:token/submit` | Finalize once and return the candidate receipt |
 | GET | `/candidate/invitations/:token/receipt` | Retrieve the receipt from the original verified browser |
+| PUT | `/candidate/invitations/:token/feedback` | Save or update candidate feedback (up to 5,000 characters) and its timestamp |
 | GET | `/candidates/:candidateId/attempt/recordings/:kind` | Authenticated HR playback of a retained task recording |
 | GET | `/candidates` | Authenticated, paginated global candidate list with attempt summary |
-| GET | `/assessments/:id/candidates/:candidateId/evaluation` | Authenticated HR review of submitted answers, task recordings, and current evaluation |
+| GET | `/assessments/:id/candidates/:candidateId/evaluation` | Authenticated HR review of submitted answers, candidate feedback, task recordings, and current evaluation |
 | PUT | `/assessments/:id/candidates/:candidateId/evaluation` | Save HR marks and feedback; finalize the score when all required review is complete |
 | POST | `/assessments/:id/candidates/:candidateId/evaluation/ai-overall-feedback` | Generate an unsaved AI draft of overall feedback from submitted answers |
 

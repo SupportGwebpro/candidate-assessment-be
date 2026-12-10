@@ -37,6 +37,10 @@ const getReceipt = asyncHandler(async (req, res) => {
   res.json({ data: await service.getReceipt(req.params.token, req) });
 });
 
+const saveCandidateFeedback = asyncHandler(async (req, res) => {
+  res.json({ data: await service.saveCandidateFeedback(req.params.token, req.body.feedback, req) });
+});
+
 const saveDraft = asyncHandler(async (req, res) => {
   res.json({ data: await service.saveDraft(req.params.token, req) });
 });
@@ -77,6 +81,7 @@ module.exports = {
   updateSession,
   submitAttempt,
   getReceipt,
+  saveCandidateFeedback,
   saveDraft,
   logIncident,
   updateFacePresence,

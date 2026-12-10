@@ -817,6 +817,33 @@ async function getReceipt(token, req) {
   return receiptPayload(candidate);
 }
 
+async function saveCandidateFeedback(token, feedback, req) {
+  const candidate = await findCandidate(token);
+  const attempt = candidate.attempt;
+  const hash = hashDevice(req);
+  if (!attempt || attempt.deviceHash !== hash) {
+    throw forbidden('Feedback can only be saved from the browser used for this invitation.');
+  }
+  const feedbackStates = ['IN_PROGRESS', 'DRAFT', 'SUBMITTED', 'CANCELLED'];
+  if (!feedbackStates.includes(attempt.state)) {
+    throw conflict('Feedback can be saved only after an assessment attempt has started.');
+  }
+
+  const candidateFeedbackDate = new Date();
+  const result = await prisma.candidateAttempt.updateMany({
+    where: {
+      id: attempt.id,
+      state: { in: feedbackStates },
+    },
+    data: { candidateFeedback: feedback, candidateFeedbackDate },
+  });
+  if (!result.count) {
+    throw conflict('Feedback can be saved only after an assessment attempt has started.');
+  }
+
+  return { saved: true, feedback, candidateFeedbackDate };
+}
+
 async function saveDraft(token, req) {
   const candidate = await getActiveCandidate(token, req);
   const attempt = candidate.attempt;
@@ -1240,6 +1267,7 @@ module.exports = {
   updateSession,
   submitAttempt,
   getReceipt,
+  saveCandidateFeedback,
   saveDraft,
   logIncident,
   updateFacePresence,

@@ -48,6 +48,8 @@ model CandidateAttempt {
   score              Float?
   evaluationStatus   String?               @map("evaluation_status") @db.VarChar(24)
   evaluationFeedback String?               @map("evaluation_feedback") @db.Text
+  candidateFeedback  String?               @map("candidate_feedback") @db.Text
+  candidateFeedbackDate DateTime?          @map("candidate_feedback_date")
   evaluatedAt        DateTime?             @map("evaluated_at")
   evaluatedById      Int?                  @map("evaluated_by_id")
   createdAt          DateTime              @default(now()) @map("created_at")

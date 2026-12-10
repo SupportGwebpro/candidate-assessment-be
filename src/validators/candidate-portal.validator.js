@@ -61,6 +61,13 @@ const candidateDraftSchema = {
   body: z.object({}).strict().optional().default({}),
 };
 
+const saveCandidateFeedbackSchema = {
+  ...tokenParam,
+  body: z.object({
+    feedback: z.string().trim().min(1).max(5000),
+  }).strict(),
+};
+
 const candidateIncidentSchema = {
   ...tokenParam,
   body: z.object({
@@ -112,6 +119,7 @@ module.exports = {
   candidateSessionSchema,
   submitCandidateAttemptSchema,
   candidateDraftSchema,
+  saveCandidateFeedbackSchema,
   candidateIncidentSchema,
   candidateFacePresenceSchema,
   candidateViolationSchema,
