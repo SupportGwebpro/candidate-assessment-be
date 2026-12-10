@@ -1233,7 +1233,7 @@ async function recordViolation(token, eventId, req) {
           attemptId: attempt.id,
           eventId,
           type: 'tab_switch',
-          detail: 'Assessment cancelled after the second tab-switch event. Saved answers are preserved.',
+          detail: 'Assessment cancelled after multiple tab-switch events. Saved answers are preserved.',
         },
       });
       await tx.candidateAttempt.update({
