@@ -53,6 +53,24 @@ const serialize = (c, questionCount) => ({
   updatedAt: c.updatedAt,
 });
 
+function attemptPercentage(candidate) {
+  const hasReadingTask = !!candidate.readingTaskSnapshot;
+  const hasSpeakingTask = !!candidate.speakingTaskSnapshot;
+  const totalWork = candidate._count.questions + Number(hasReadingTask) + Number(hasSpeakingTask);
+  if (totalWork === 0) return 0;
+
+  const attempt = candidate.attempt;
+  const attemptedQuestions = attempt
+    ? attempt.answers.filter((answer) => answer.answer.trim().length > 0).length
+    : 0;
+  const completedTasks = attempt
+    ? Number(hasReadingTask && attempt.readingStatus === 'RECORDED') +
+      Number(hasSpeakingTask && attempt.speakingStatus === 'RECORDED')
+    : 0;
+
+  return Math.round(((attemptedQuestions + completedTasks) / totalWork) * 100);
+}
+
 // --- create assignment (the modified "add candidate" API) ------------------
 
 async function assignCandidate(id, data, adminId) {
@@ -205,6 +223,9 @@ async function listAllCandidates(filters = {}) {
             score: true,
             evaluationStatus: true,
             evaluatedAt: true,
+            readingStatus: true,
+            speakingStatus: true,
+            answers: { select: { answer: true } },
           },
         },
       },
@@ -216,11 +237,24 @@ async function listAllCandidates(filters = {}) {
   ]);
 
   return {
-    items: rows.map((c) => ({
-      ...serialize(c),
-      assessment: c.assessment,
-      attempt: c.attempt,
-    })),
+    items: rows.map((c) => {
+      return {
+        ...serialize(c),
+        assessment: c.assessment,
+        attempt: c.attempt ? {
+          id: c.attempt.id,
+          state: c.attempt.state,
+          startedAt: c.attempt.startedAt,
+          deadlineAt: c.attempt.deadlineAt,
+          submittedAt: c.attempt.submittedAt,
+          submissionReason: c.attempt.submissionReason,
+          score: c.attempt.score,
+          evaluationStatus: c.attempt.evaluationStatus,
+          evaluatedAt: c.attempt.evaluatedAt,
+        } : null,
+        attempt_percentage: attemptPercentage(c),
+      };
+    }),
     meta: { page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) },
   };
 }
