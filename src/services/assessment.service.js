@@ -92,7 +92,7 @@ async function list(params) {
   const { search, level, status, page, pageSize, sortBy, sortOrder } = params;
 
   const where = {};
-  if (status) where.status = status;
+  where.status = status || { not: 'ARCHIVED' };
   if (level) where.level = level;
   if (search) {
     where.OR = [{ name: { contains: search } }, { role: { contains: search } }];
