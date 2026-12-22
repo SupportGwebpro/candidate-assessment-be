@@ -133,7 +133,13 @@ async function generateSectionQuestions({ roleTitle, jobDescription, level, skil
     'You are an assessment author. Write high-quality questions for one section. ' +
     'Respond ONLY with JSON: {"mcqs":[{"prompt":string,"options":string[],"correctOption":number}],' +
     '"written":[{"prompt":string,"modelAnswer":string}]}. ' +
-    'MCQ options must be plausible; correctOption is the 0-based index. No prose.';
+    'Keep every question concise and natural, as a human interviewer would ask it. ' +
+    'Use plain language, short MCQ prompts, and practical workplace situations only when they make the question clearer. ' +
+    'MCQ prompts should normally be 1-2 sentences, with 2-8 short and plausible options. ' +
+    'Written prompts should normally be 1-3 sentences and ask one clear thing. ' +
+    'Keep model answers brief, direct, and 2-4 sentences unless a genuinely more detailed answer is required. ' +
+    'Avoid repetitive phrasing, unnecessary background, jargon, and generic textbook wording. ' +
+    'Vary the wording and question style within the set. correctOption is the 0-based index. No prose.';
   const user =
     `Role title: ${roleTitle}\n` +
     `Experience level: ${level || 'unspecified'}\n` +
@@ -142,9 +148,10 @@ async function generateSectionQuestions({ roleTitle, jobDescription, level, skil
     `AI guidance: ${section.aiGuidance || '(none)'}\n` +
     `Job description:\n${jdSnippet(jobDescription)}\n\n` +
     `Produce exactly ${mcqN} MCQ question(s) and ${writtenN} written question(s) ` +
-    'as the JSON object described.';
+    'as the JSON object described. Keep the entire response focused and concise; ' +
+    'do not pad questions or answers with extra context.';
 
-  const data = await chatJSON({ system, user, temperature: 0.6, maxTokens: 6000 });
+  const data = await chatJSON({ system, user, temperature: 0.45, maxTokens: 6000 });
   const mcqs = (Array.isArray(data.mcqs) ? data.mcqs : [])
     .map(normalizeMcq).filter(Boolean).slice(0, mcqN);
   const written = (Array.isArray(data.written) ? data.written : [])
