@@ -151,7 +151,7 @@ async function generateSectionQuestions({ roleTitle, jobDescription, level, skil
     'as the JSON object described. Keep the entire response focused and concise; ' +
     'do not pad questions or answers with extra context.';
 
-  const data = await chatJSON({ system, user, temperature: 0.45, maxTokens: 6000 });
+  const data = await chatJSON({ system, user, temperature: 0.6, maxTokens: 6000 });
   const mcqs = (Array.isArray(data.mcqs) ? data.mcqs : [])
     .map(normalizeMcq).filter(Boolean).slice(0, mcqN);
   const written = (Array.isArray(data.written) ? data.written : [])
